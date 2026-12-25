@@ -1,42 +1,39 @@
 """CryptoPilot Streamlit dashboard entry point."""
-# Streamlit Cloud can use dashboard/ as its import root; add repository root.
 import sys
 from pathlib import Path
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
+PROJECT_ROOT=Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path: sys.path.insert(0,str(PROJECT_ROOT))
 import streamlit as st
 import pandas as pd
-from cryptopilot.market_data import BinancePublicMarket
+from cryptopilot.market_data import KrakenPublicMarket
 from cryptopilot.strategy import evaluate_symbol
-from cryptopilot.paper import account, open_trade, close_trade
+from cryptopilot.paper import account,open_trade,close_trade
 from cryptopilot.backtest import run_backtest
 
-st.set_page_config(page_title="CryptoPilot AI", page_icon="🧭", layout="wide")
+st.set_page_config(page_title="CryptoPilot AI",page_icon="🧭",layout="wide")
 st.title("🧭 CryptoPilot AI")
-st.caption("Binance Spot · Market analysis · Paper trading only · Live orders disabled")
-market = BinancePublicMarket()
+st.caption("Kraken Spot public market data · Paper trading only · Live orders disabled")
+market=KrakenPublicMarket()
 with st.sidebar:
     st.header("Controls")
-    symbol = st.text_input("Trading pair", "BTC/USDT").upper().strip()
-    timeframe = st.selectbox("Timeframe", ["5m", "15m", "1h", "4h", "1d"], index=2)
+    symbol=st.text_input("Trading pair","BTC/USDT").upper().strip()
+    timeframe=st.selectbox("Timeframe",["5m","15m","1h","4h","1d"],index=2)
     st.info("Paper account starts with 1,000 virtual USDT. No real funds or API keys are used.")
-tabs = st.tabs(["Market scanner", "Paper portfolio", "Backtesting", "System safety"])
+tabs=st.tabs(["Market scanner","Paper portfolio","Backtesting","System safety"])
 with tabs[0]:
-    st.subheader("Top Binance USDT markets")
-    if st.button("Scan top markets", type="primary"):
-        try: st.session_state["scan_rows"] = market.top_usdt(20)
-        except Exception as e: st.error(f"Binance connection error: {e}")
-    if "scan_rows" in st.session_state: st.dataframe(pd.DataFrame(st.session_state["scan_rows"]), use_container_width=True)
+    st.subheader("Top Kraken USDT spot markets")
+    if st.button("Scan top markets",type="primary"):
+        try: st.session_state["scan_rows"]=market.top_usdt(20)
+        except Exception as e: st.error(f"Kraken public market-data error: {e}")
+    if "scan_rows" in st.session_state: st.dataframe(pd.DataFrame(st.session_state["scan_rows"]),use_container_width=True)
     if st.button("Analyze selected pair"):
-        try: st.session_state["analysis"] = evaluate_symbol(symbol, market.candles(symbol, timeframe, 150))
+        try: st.session_state["analysis"]=evaluate_symbol(symbol,market.candles(symbol,timeframe,150))
         except Exception as e: st.error(f"Analysis failed: {e}")
     if "analysis" in st.session_state:
-        a = st.session_state["analysis"]
-        c1,c2,c3 = st.columns(3); c1.metric("Signal",a["signal"]); c2.metric("RSI 14",round(a["rsi14"],2)); c3.metric("Last price",a["price"])
+        a=st.session_state["analysis"]
+        c1,c2,c3=st.columns(3); c1.metric("Signal",a["signal"]); c2.metric("RSI 14",round(a["rsi14"],2)); c3.metric("Last candle close",a["price"])
         st.json(a)
-        if a["signal"] == "BUY" and st.button("Open paper position"):
+        if a["signal"]=="BUY" and st.button("Open paper position"):
             try: st.success(open_trade(a["symbol"],a["price"]))
             except Exception as e: st.error(str(e))
 with tabs[1]:
@@ -62,6 +59,6 @@ with tabs[2]:
         except Exception as e: st.error(str(e))
 with tabs[3]:
     st.success("Live trading: DISABLED")
-    st.write("Public Binance market data and a virtual paper portfolio only.")
+    st.write("Market data comes from Kraken public spot endpoints; paper balances and trades are virtual.")
     st.write("No exchange credentials, private account access, withdrawals, or live order endpoints are implemented.")
     st.warning("Signals are educational rule-based analysis, not guarantees or financial advice.")

@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from cryptopilot.config import settings
 from cryptopilot.services import get_status, get_events, startup
-from cryptopilot.market_data import BinancePublicMarket
+from cryptopilot.market_data import KrakenPublicMarket
 from cryptopilot.strategy import evaluate_symbol
 from cryptopilot.paper import account,open_trade,close_trade
 from cryptopilot.backtest import run_backtest
@@ -14,7 +14,7 @@ async def lifespan(app:FastAPI):
     yield
 
 app=FastAPI(title=settings.app_name,version="0.2.0",description="Public market analysis and paper trading only.",lifespan=lifespan)
-market=BinancePublicMarket()
+market=KrakenPublicMarket()
 
 class PaperOpen(BaseModel):
     symbol:str=Field(default="BTC/USDT",pattern=r"^[A-Z0-9]+/[A-Z0-9]+$")
@@ -34,7 +34,7 @@ def events(limit:int=20): return {"items":get_events(limit)}
 @app.get("/api/v1/market/top")
 def top(limit:int=20):
     try: return {"items":market.top_usdt(limit)}
-    except Exception as e: raise HTTPException(502,f"Binance public data unavailable: {e}")
+    except Exception as e: raise HTTPException(502,f"Kraken public data unavailable: {e}")
 @app.get("/api/v1/market/{symbol:path}/analysis")
 def analysis(symbol:str,timeframe:str="5m"):
     try: return evaluate_symbol(symbol,market.candles(symbol,timeframe,100))
