@@ -1,0 +1,16 @@
+app:
+  name: CryptoPilot AI
+  environment: development
+  log_level: INFO
+
+trading:
+  mode: paper
+  live_trading_enabled: false
+  exchange: binance
+  market_type: spot
+
+risk:
+  max_risk_per_trade_percent: 1.0
+  max_daily_loss_percent: 2.0
+  max_open_positions: 1
+  # Initial software guardrails only; not trading recommendations.
