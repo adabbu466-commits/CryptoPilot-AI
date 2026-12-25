@@ -1,9 +1,9 @@
 from cryptopilot import database
-from types import SimpleNamespace
+from cryptopilot.config import Settings
 
 def test_database_initialization_and_event(tmp_path, monkeypatch):
     db_path = tmp_path / "test.db"
-    monkeypatch.setattr(database, "settings", SimpleNamespace(database_path=str(db_path)))
+    monkeypatch.setattr(database, "settings", Settings(database_path=str(db_path)))
     database.initialize_database()
     database.record_event("test", "hello")
     events = database.recent_events(5)
