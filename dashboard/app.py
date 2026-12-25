@@ -1,26 +1,65 @@
 import streamlit as st
-from cryptopilot.services import get_status, get_events, startup
+import pandas as pd
+from cryptopilot.market_data import BinancePublicMarket
+from cryptopilot.strategy import evaluate_symbol
+from cryptopilot.paper import account,open_trade,close_trade
+from cryptopilot.backtest import run_backtest
 
-st.set_page_config(page_title="CryptoPilot AI", page_icon="🧭", layout="wide")
-startup()
-
+st.set_page_config(page_title="CryptoPilot AI",page_icon="🧭",layout="wide")
 st.title("🧭 CryptoPilot AI")
-st.caption("Milestone 1 · Binance · Hybrid-ready foundation · Paper mode only")
+st.caption("Binance Spot · Market analysis · Paper trading only · Live orders disabled")
+market=BinancePublicMarket()
 
-status = get_status()
-a, b, c = st.columns(3)
-a.metric("System", status["status"].upper())
-b.metric("Trading mode", status["trading_mode"].upper())
-c.metric("Live trading", "DISABLED")
+with st.sidebar:
+    st.header("Controls")
+    symbol=st.text_input("Trading pair","BTC/USDT").upper().strip()
+    timeframe=st.selectbox("Timeframe",["5m","15m","1h","4h","1d"],index=2)
+    st.info("Paper account starts with 1,000 virtual USDT. No real funds or API keys are used.")
 
-st.subheader("System status")
-st.json(status)
-
-st.subheader("Recent system events")
-events = get_events(20)
-if events:
-    st.dataframe(events, use_container_width=True, hide_index=True)
-else:
-    st.info("No events recorded yet.")
-
-st.warning("This milestone is a foundation only. It does not place orders or manage real funds.")
+tabs=st.tabs(["Market scanner","Paper portfolio","Backtesting","System safety"])
+with tabs[0]:
+    st.subheader("Top Binance USDT markets")
+    if st.button("Scan top markets",type="primary"):
+        try:
+            rows=market.top_usdt(20); st.session_state["scan_rows"]=rows
+        except Exception as e: st.error(f"Binance connection error: {e}")
+    if "scan_rows" in st.session_state: st.dataframe(pd.DataFrame(st.session_state["scan_rows"]),use_container_width=True)
+    if st.button("Analyze selected pair"):
+        try:
+            result=evaluate_symbol(symbol,market.candles(symbol,timeframe,150))
+            st.session_state["analysis"]=result
+        except Exception as e: st.error(f"Analysis failed: {e}")
+    if "analysis" in st.session_state:
+        a=st.session_state["analysis"]
+        c1,c2,c3=st.columns(3); c1.metric("Signal",a["signal"]); c2.metric("RSI 14",round(a["rsi14"],2)); c3.metric("Last price",a["price"])
+        st.json(a)
+        if a["signal"]=="BUY" and st.button("Open paper position"):
+            try: st.success(open_trade(a["symbol"],a["price"]))
+            except Exception as e: st.error(str(e))
+with tabs[1]:
+    st.subheader("Virtual portfolio")
+    try:
+        a=account(); c1,c2=st.columns(2); c1.metric("Available cash",f'{a["cash"]:.2f} USDT'); c2.metric("Realized P&L",f'{a["realized_pnl"]:.2f} USDT')
+        trades=a["trades"]
+        if trades: st.dataframe(pd.DataFrame(trades),use_container_width=True)
+        open_trades=[t for t in trades if t["status"]=="OPEN"]
+        if open_trades:
+            ids={f'#{t["id"]} {t["symbol"]} @ {t["entry"]}':t["id"] for t in open_trades}
+            choice=st.selectbox("Close paper trade",list(ids))
+            if st.button("Close at current market price"):
+                t=next(x for x in open_trades if x["id"]==ids[choice])
+                px=market.ticker(t["symbol"])["last"]
+                st.success(close_trade(t["id"],float(px))); st.rerun()
+    except Exception as e: st.error(str(e))
+with tabs[2]:
+    st.subheader("Historical simulation")
+    bt_symbol=st.text_input("Backtest pair","BTC/USDT",key="bt_symbol")
+    bt_tf=st.selectbox("Backtest timeframe",["1h","4h","1d"],key="bt_tf")
+    if st.button("Run backtest"):
+        try: st.json(run_backtest(bt_symbol,market.candles(bt_symbol,bt_tf,500)))
+        except Exception as e: st.error(str(e))
+with tabs[3]:
+    st.success("Live trading: DISABLED")
+    st.write("This build uses Binance public market data and a local virtual paper portfolio.")
+    st.write("No exchange credentials, private account access, withdrawals, or live order endpoints are implemented.")
+    st.warning("Signals are educational rule-based analysis, not guarantees or financial advice. Verify all results before making decisions.")

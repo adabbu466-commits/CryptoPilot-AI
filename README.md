@@ -1,52 +1,36 @@
 # CryptoPilot AI
 
-A free-first, Android-friendly crypto research and paper-trading foundation for Binance.
+Free-first Binance Spot market research and paper-trading dashboard.
 
-**Milestone 1 is a safe project foundation only:** configuration, health checks, SQLite event storage, FastAPI status API, Streamlit dashboard, tests, and GitHub Codespaces setup.
+## Current capabilities
+- Public Binance Spot market data (no API key)
+- USDT market scanner and OHLCV candle analysis
+- EMA 9/21 + RSI 14 rule-based signal classification
+- Virtual paper portfolio (starts at 1,000 USDT)
+- Risk-limited position sizing, stop/target levels, manual paper close
+- Simplified historical backtest
+- FastAPI status/market/paper/backtest endpoints
+- Streamlit mobile-friendly dashboard
 
-> Live trading is deliberately disabled. This milestone does not place orders or request trading permissions.
-
-## Features
-- Python 3.11+ project layout
-- Environment-based configuration with safe defaults
-- SQLite database initialization and event log
-- FastAPI health/status endpoints
-- Streamlit dashboard
-- Optional public Binance connectivity check (read-only market data)
-- Automated tests and GitHub Actions CI
-- GitHub Codespaces browser-based development configuration
-
-## Start in GitHub Codespaces
-1. Open **Code → Codespaces → Create codespace on main**.
-2. In the terminal run:
-   ```bash
-   bash scripts/setup.sh
-   ```
-3. Start the API: `python -m cryptopilot`
-4. In another terminal start the dashboard: `streamlit run dashboard/app.py`
-5. Open forwarded port 8000 for API docs and 8501 for dashboard.
-
-## Optional Binance public market-data check
-No API key is needed:
+## Run locally / Codespaces
 ```bash
-python scripts/check_binance_public.py
+python -m pip install -r requirements.txt
+python -m pip install -e .
+streamlit run dashboard/app.py
 ```
-This checks public exchange metadata and BTC/USDT ticker only. It does not access balances or place orders.
+Optional API: `python -m cryptopilot` (API port 8000). Dashboard: port 8501.
 
-## Configuration
-Copy `.env.example` to `.env` if needed. Never commit `.env`, API keys, or secrets. Do not enable withdrawals on exchange keys. Milestone 1 does not use private keys.
+## API endpoints
+- `GET /health`
+- `GET /api/v1/market/top`
+- `GET /api/v1/market/BTC/USDT/analysis?timeframe=5m`
+- `GET /api/v1/paper/account`
+- `POST /api/v1/paper/open` with `{"symbol":"BTC/USDT","risk_pct":0.5}`
+- `POST /api/v1/paper/close` with `{"trade_id":1,"price":65000}`
+- `GET /api/v1/backtest/BTC/USDT?timeframe=1h`
 
-## Safety boundaries
-- `TRADING_MODE=paper` is the only supported mode in this milestone.
-- `LIVE_TRADING_ENABLED=false` is enforced in configuration.
-- No order placement method exists in this milestone.
-- Backtests and paper results do not guarantee future performance.
+## Deployment
+A Render blueprint is included. Free instances may sleep and local disk is ephemeral; paper account data can reset on redeploy/restart. For a persistent account database, attach a persistent disk or use a managed database. Public dashboard deployment still requires the account owner to authorize the GitHub repository in the hosting provider.
 
-## Milestones
-1. Foundation (this release)
-2. Public Binance market-data scanner and candle storage
-3. Strategy engine and deterministic risk checks
-4. Backtesting and paper execution simulator
-5. Telegram notifications and monitoring
-6. Binance demo/test environment adapter, separately validated
-7. Optional live execution only after extensive testing and explicit opt-in
+## Safety
+**Live trading is not implemented.** This app has no exchange API key support and no real order placement. Paper positions are virtual. The signal rules and simplified backtest omit realistic slippage, latency, and full market microstructure; they do not establish profitability. Do not treat them as investment advice.
